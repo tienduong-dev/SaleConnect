@@ -1,0 +1,122 @@
+@model CustomerDetailsViewModel
+@{
+    var c = Model.Customer;
+    ViewData["Title"] = c.Name;
+    var openDeals = c.Deals.Where(d => !d.IsClosed).ToList();
+    var wonValue = c.Deals.Where(d => d.Stage == DealStage.Won).Sum(d => d.Value);
+}
+<div class="page-header">
+    <div>
+        <div class="small text-muted"><a asp-action="Index">Khách hàng</a> / Chi tiết</div>
+        <h1>@c.Name <span class="badge bg-light text-dark border fs-6 align-middle">@c.Type.GetDisplayName()</span></h1>
+        <div class="text-muted">Phụ trách: @Model.OwnerName</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-controller="Deals" asp-action="Create" asp-route-customerId="@c.Id" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Tạo cơ hội</a>
+        <a asp-action="Edit" asp-route-id="@c.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Sửa</a>
+        @if (CurrentUser.CanViewAll)
+        {
+            <form asp-action="Delete" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Xoá khách hàng này?')">
+                <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-3">
+    <div class="col-md-4"><div class="stat-card"><div class="label">Cơ hội đang mở</div><div class="value">@openDeals.Count</div><div class="sub">@Format.VndShort(openDeals.Sum(d => d.Value))</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="label">Đã mua (thành công)</div><div class="value text-success">@Format.VndShort(wonValue)</div></div></div>
+    <div class="col-md-4"><div class="stat-card"><div class="label">Khách hàng từ</div><div class="value fs-5">@Format.Date(c.CreatedAt)</div></div></div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Thông tin</div>
+            <dl class="card-body info-list mb-0">
+                <dt>Mã số thuế</dt><dd>@(c.TaxCode ?? "—")</dd>
+                <dt>Email</dt><dd>@(c.Email ?? "—")</dd>
+                <dt>Điện thoại</dt><dd>@(c.Phone ?? "—")</dd>
+                <dt>Địa chỉ</dt><dd>@(c.Address ?? "—")</dd>
+                <dt>Lĩnh vực</dt><dd>@(c.Industry ?? "—")</dd>
+            </dl>
+        </div>
+
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Người liên hệ</span>
+                <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#contactModal"><i class="bi bi-plus-lg"></i></button>
+            </div>
+            <ul class="list-group list-group-flush">
+                @if (!c.Contacts.Any()) { <li class="list-group-item text-muted small">Chưa có người liên hệ.</li> }
+                @foreach (var ct in c.Contacts.OrderByDescending(x => x.IsPrimary))
+                {
+                    <li class="list-group-item">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                <span class="fw-semibold">@ct.FullName</span>
+                                @if (ct.IsPrimary) { <span class="badge bg-primary-subtle text-primary ms-1">Chính</span> }
+                                <div class="small text-muted">@ct.Position</div>
+                                <div class="small">@ct.Phone @(ct.Email != null ? " · " + ct.Email : "")</div>
+                            </div>
+                            <form asp-action="RemoveContact" asp-route-id="@c.Id" method="post" onsubmit="return confirm('Xoá người liên hệ này?')">
+                                <input type="hidden" name="contactId" value="@ct.Id" />
+                                <button class="btn btn-sm btn-link text-danger p-0"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        </div>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Cơ hội bán hàng</div>
+            <table class="table table-sm align-middle mb-0">
+                <thead class="table-light"><tr><th>Tên cơ hội</th><th>Giai đoạn</th><th class="text-end">Giá trị</th><th class="text-end">Dự kiến chốt</th></tr></thead>
+                <tbody>
+                @if (!c.Deals.Any()) { <tr><td colspan="4" class="text-muted small">Chưa có cơ hội nào.</td></tr> }
+                @foreach (var d in c.Deals.OrderBy(x => x.IsClosed).ThenByDescending(x => x.Value))
+                {
+                    <tr>
+                        <td><a asp-controller="Deals" asp-action="Details" asp-route-id="@d.Id">@d.Title</a></td>
+                        <td><partial name="_DealStageBadge" model="d.Stage" /></td>
+                        <td class="text-end">@Format.Vnd(d.Value)</td>
+                        <td class="text-end small">@Format.Date(d.ExpectedCloseDate)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="h5">Lịch sử chăm sóc</h2>
+        <partial name="_ActivityForm" model="new ActivityFormViewModel { CustomerId = c.Id, ReturnUrl = Context.Request.Path }" />
+        <div class="card card-body">
+            <partial name="_ActivityTimeline" model="(c.Activities.AsEnumerable(), Model.UserNames)" />
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="contactModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="AddContact" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Thêm người liên hệ</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <input type="hidden" name="CustomerId" value="@c.Id" />
+                <div class="mb-2"><label class="form-label required">Họ tên</label><input name="FullName" class="form-control" required /></div>
+                <div class="mb-2"><label class="form-label">Chức vụ</label><input name="Position" class="form-control" /></div>
+                <div class="row g-2">
+                    <div class="col"><label class="form-label">Email</label><input name="Email" type="email" class="form-control" /></div>
+                    <div class="col"><label class="form-label">Điện thoại</label><input name="Phone" class="form-control" /></div>
+                </div>
+                <div class="form-check mt-3">
+                    <input name="IsPrimary" type="checkbox" value="true" class="form-check-input" id="isPrimary" />
+                    <label for="isPrimary" class="form-check-label">Đặt làm người liên hệ chính</label>
+                </div>
+            </div>
+            <div class="modal-footer"><button class="btn btn-primary">Thêm</button></div>
+        </form>
+    </div>
+</div>

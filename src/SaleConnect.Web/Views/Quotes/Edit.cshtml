@@ -1,0 +1,153 @@
+@model QuoteEditViewModel
+@{
+    var q = Model.Quote;
+    ViewData["Title"] = "Soạn báo giá " + q.QuoteNumber;
+    var stt = 0;
+}
+<div class="page-header">
+    <div>
+        <div class="small text-muted">
+            <a asp-controller="Deals" asp-action="Details" asp-route-id="@q.DealId">@q.Deal?.Title</a> / Báo giá
+        </div>
+        <h1>Soạn báo giá @q.QuoteNumber <partial name="_QuoteStatusBadge" model="q.Status" /></h1>
+        <div class="text-muted">Khách hàng: @q.Customer?.Name</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Details" asp-route-id="@q.Id" class="btn btn-outline-secondary"><i class="bi bi-eye"></i> Xem trước</a>
+        <form asp-action="Send" asp-route-id="@q.Id" method="post"
+              onsubmit="return confirm('Sau khi gửi khách sẽ không sửa được báo giá. Tiếp tục?')">
+            <button class="btn btn-primary" @(q.Items.Count == 0 ? "disabled" : "")><i class="bi bi-send"></i> Đánh dấu đã gửi khách</button>
+        </form>
+        <form asp-action="Delete" asp-route-id="@q.Id" method="post" onsubmit="return confirm('Xoá báo giá nháp này?')">
+            <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+        </form>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header">Các dòng hàng</div>
+            <table class="table align-middle mb-0">
+                <thead class="table-light"><tr><th>#</th><th>Hàng hoá / dịch vụ</th><th>ĐVT</th><th class="text-end">SL</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th><th></th></tr></thead>
+                <tbody>
+                @if (!q.Items.Any()) { <tr><td colspan="7" class="text-center text-muted py-3">Chưa có dòng nào. Thêm ở form bên dưới.</td></tr> }
+                @foreach (var i in q.Items.OrderBy(x => x.Id))
+                {
+                    stt++;
+                    <tr>
+                        <td>@stt</td>
+                        <td>@i.ProductName</td>
+                        <td>@i.Unit</td>
+                        <td class="text-end">@i.Quantity.ToString("0.##")</td>
+                        <td class="text-end">@Format.Vnd(i.UnitPrice)</td>
+                        <td class="text-end fw-semibold">@Format.Vnd(i.LineTotal)</td>
+                        <td class="text-end">
+                            <form asp-action="RemoveItem" asp-route-id="@q.Id" method="post">
+                                <input type="hidden" name="itemId" value="@i.Id" />
+                                <button class="btn btn-sm btn-link text-danger p-0" title="Xoá dòng"><i class="bi bi-x-lg"></i></button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <form asp-action="AddItem" method="post" class="card card-body" id="addItemForm">
+            <input type="hidden" name="QuoteId" value="@q.Id" />
+            <div class="fw-semibold mb-2">Thêm dòng</div>
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5">
+                    <label class="form-label small">Sản phẩm trong bảng giá</label>
+                    <select name="ProductId" id="productSelect" class="form-select">
+                        <option value="">— Tự nhập hàng hoá khác —</option>
+                        @foreach (var p in Model.Products)
+                        {
+                            <option value="@p.Id" data-unit="@p.Unit" data-price="@p.UnitPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)">@p.Code – @p.Name</option>
+                        }
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label small">Số lượng</label>
+                    <input name="Quantity" type="number" min="0.01" step="0.01" value="1" class="form-control" required />
+                </div>
+                <div class="col-md-5 small text-muted" id="productHint"></div>
+            </div>
+            <div class="row g-2 mt-1" id="customFields">
+                <div class="col-md-6"><input name="CustomName" class="form-control" placeholder="Tên hàng hoá / dịch vụ" /></div>
+                <div class="col-md-2"><input name="Unit" class="form-control" placeholder="ĐVT" /></div>
+                <div class="col-md-4"><input name="UnitPrice" type="number" min="0" step="1000" class="form-control" placeholder="Đơn giá (VNĐ)" /></div>
+            </div>
+            <div class="mt-3"><button class="btn btn-success"><i class="bi bi-plus-lg"></i> Thêm vào báo giá</button></div>
+        </form>
+    </div>
+
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Tổng tiền</div>
+            <dl class="card-body info-list mb-0">
+                <dt>Cộng tiền hàng</dt><dd>@Format.Vnd(q.SubTotal)</dd>
+                <dt>Chiết khấu @q.DiscountPercent.ToString("0.##")%</dt><dd>− @Format.Vnd(q.DiscountAmount)</dd>
+                <dt>Thuế GTGT @q.VatPercent.ToString("0.##")%</dt><dd>@Format.Vnd(q.VatAmount)</dd>
+                <dt>Tổng cộng</dt><dd class="fs-4 fw-bold text-primary">@Format.Vnd(q.Total)</dd>
+            </dl>
+        </div>
+
+        <form asp-action="UpdateTerms" method="post" class="card">
+            <div class="card-header">Điều khoản</div>
+            <div class="card-body">
+                <input type="hidden" asp-for="Terms.Id" name="Id" />
+                <div class="row g-2">
+                    <div class="col-6">
+                        <label asp-for="Terms.IssueDate" class="form-label small"></label>
+                        <input asp-for="Terms.IssueDate" name="IssueDate" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Terms.ValidUntil" class="form-label small"></label>
+                        <input asp-for="Terms.ValidUntil" name="ValidUntil" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Terms.DiscountPercent" class="form-label small"></label>
+                        <input asp-for="Terms.DiscountPercent" name="DiscountPercent" type="number" min="0" max="100" step="0.5"
+                               value="@Model.Terms.DiscountPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-6">
+                        <label asp-for="Terms.VatPercent" class="form-label small"></label>
+                        <select name="VatPercent" class="form-select form-select-sm">
+                            @foreach (var v in new[] { 0m, 5m, 8m, 10m })
+                            {
+                                <option value="@v" selected="@(v == Model.Terms.VatPercent)">@v%</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="col-12">
+                        <label asp-for="Terms.Notes" class="form-label small"></label>
+                        <textarea asp-for="Terms.Notes" name="Notes" rows="3" class="form-control form-control-sm"></textarea>
+                    </div>
+                </div>
+                <button class="btn btn-sm btn-primary mt-3"><i class="bi bi-save"></i> Lưu điều khoản</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Chọn sản phẩm có sẵn thì ẩn ô tự nhập và hiện đơn giá trong bảng giá
+        const sel = document.getElementById('productSelect');
+        const custom = document.getElementById('customFields');
+        const hint = document.getElementById('productHint');
+        const sync = () => {
+            const opt = sel.options[sel.selectedIndex];
+            const isProduct = !!sel.value;
+            custom.style.display = isProduct ? 'none' : '';
+            custom.querySelectorAll('input').forEach(i => i.required = !isProduct);
+            hint.textContent = isProduct
+                ? 'Đơn giá: ' + Number(opt.dataset.price).toLocaleString('vi-VN') + ' ₫ / ' + opt.dataset.unit
+                : '';
+        };
+        sel.addEventListener('change', sync);
+        sync();
+    </script>
+}

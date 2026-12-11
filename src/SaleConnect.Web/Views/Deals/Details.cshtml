@@ -1,0 +1,112 @@
+@model DealDetailsViewModel
+@{
+    var d = Model.Deal;
+    ViewData["Title"] = d.Title;
+    var openStages = new[] { DealStage.Prospecting, DealStage.Qualification, DealStage.Proposal, DealStage.Negotiation };
+}
+<div class="page-header">
+    <div>
+        <div class="small text-muted"><a asp-action="Index">Cơ hội bán hàng</a> / Chi tiết</div>
+        <h1>@d.Title <partial name="_DealStageBadge" model="d.Stage" /></h1>
+        <div class="text-muted">Khách hàng: <a asp-controller="Customers" asp-action="Details" asp-route-id="@d.CustomerId">@d.Customer?.Name</a></div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Edit" asp-route-id="@d.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Sửa</a>
+        @if (CurrentUser.CanViewAll)
+        {
+            <form asp-action="Delete" asp-route-id="@d.Id" method="post" onsubmit="return confirm('Xoá cơ hội này và toàn bộ hoạt động liên quan?')">
+                <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+            </form>
+        }
+    </div>
+</div>
+
+@* Thanh tiến trình giai đoạn *@
+<div class="stage-bar mb-4">
+    @foreach (var s in openStages)
+    {
+        var done = d.Stage == DealStage.Won || (!d.IsClosed && (int)s <= (int)d.Stage);
+        <form asp-action="Move" asp-route-id="@d.Id" method="post" class="flex-fill">
+            <input type="hidden" name="stage" value="@s" />
+            <button class="stage-step @(done ? "done" : "") @(d.Stage == s ? "current" : "")" @(d.IsClosed ? "disabled" : "")>@s.GetDisplayName()</button>
+        </form>
+    }
+    @if (!d.IsClosed)
+    {
+        <form asp-action="Move" asp-route-id="@d.Id" method="post">
+            <input type="hidden" name="stage" value="@DealStage.Won" />
+            <button class="btn btn-success h-100"><i class="bi bi-trophy"></i> Thành công</button>
+        </form>
+        <button class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#lostModal"><i class="bi bi-x-circle"></i> Thất bại</button>
+    }
+    else
+    {
+        <form asp-action="Reopen" asp-route-id="@d.Id" method="post">
+            <button class="btn btn-outline-secondary h-100"><i class="bi bi-arrow-counterclockwise"></i> Mở lại</button>
+        </form>
+    }
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card">
+            <div class="card-header">Thông tin</div>
+            <dl class="card-body info-list mb-0">
+                <dt>Giá trị</dt><dd class="fs-5 fw-semibold">@Format.Vnd(d.Value)</dd>
+                <dt>Dự kiến chốt</dt><dd>@Format.Date(d.ExpectedCloseDate)</dd>
+                <dt>Phụ trách</dt><dd>@Model.OwnerName</dd>
+                <dt>Ngày tạo</dt><dd>@Format.DateTime(d.CreatedAt)</dd>
+                @if (d.ClosedAt.HasValue) { <dt>Ngày đóng</dt><dd>@Format.DateTime(d.ClosedAt)</dd> }
+                @if (d.LostReason != null) { <dt>Lý do thất bại</dt><dd class="text-danger">@d.LostReason</dd> }
+            </dl>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card mb-3">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Báo giá</span>
+                @if (!d.IsClosed)
+                {
+                    <form asp-controller="Quotes" asp-action="Create" method="post">
+                        <input type="hidden" name="dealId" value="@d.Id" />
+                        <button class="btn btn-sm btn-primary"><i class="bi bi-file-earmark-plus"></i> Lập báo giá</button>
+                    </form>
+                }
+            </div>
+            <table class="table table-sm align-middle mb-0">
+                <tbody>
+                @if (!Model.Quotes.Any()) { <tr><td class="text-muted small">Chưa có báo giá nào.</td></tr> }
+                @foreach (var q in Model.Quotes)
+                {
+                    <tr>
+                        <td><a asp-controller="Quotes" asp-action="@(q.IsEditable ? "Edit" : "Details")" asp-route-id="@q.Id" class="fw-semibold">@q.QuoteNumber</a></td>
+                        <td class="small text-muted">@Format.Date(q.IssueDate)</td>
+                        <td><partial name="_QuoteStatusBadge" model="q.Status" /></td>
+                        <td class="text-end fw-semibold">@Format.Vnd(q.Total)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+
+        <h2 class="h5">Hoạt động</h2>
+        <partial name="_ActivityForm" model="new ActivityFormViewModel { DealId = d.Id, CustomerId = d.CustomerId, ReturnUrl = Context.Request.Path }" />
+        <div class="card card-body">
+            <partial name="_ActivityTimeline" model="(Model.Activities.AsEnumerable(), Model.UserNames)" />
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="lostModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form asp-action="MarkLost" asp-route-id="@d.Id" method="post" class="modal-content">
+            <div class="modal-header"><h5 class="modal-title">Cơ hội thất bại</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label required">Lý do thất bại</label>
+                <textarea name="reason" class="form-control" rows="3" required></textarea>
+            </div>
+            <div class="modal-footer"><button class="btn btn-danger">Xác nhận</button></div>
+        </form>
+    </div>
+</div>

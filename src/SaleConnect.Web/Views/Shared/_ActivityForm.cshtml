@@ -1,0 +1,26 @@
+@model ActivityFormViewModel
+@* Form ghi nhận hoạt động – dùng ở trang chi tiết Lead/Khách hàng/Cơ hội *@
+<form asp-controller="Activities" asp-action="Create" method="post" class="card card-body mb-3">
+    <input type="hidden" asp-for="CustomerId" />
+    <input type="hidden" asp-for="LeadId" />
+    <input type="hidden" asp-for="DealId" />
+    <input type="hidden" asp-for="ReturnUrl" />
+    <div class="row g-2">
+        <div class="col-md-3">
+            <select asp-for="Type" asp-items="Html.GetEnumSelectList<ActivityType>()" class="form-select form-select-sm"></select>
+        </div>
+        <div class="col-md-5">
+            <input asp-for="Subject" class="form-control form-control-sm" placeholder="Tiêu đề, ví dụ: Gọi tư vấn báo giá" required />
+        </div>
+        <div class="col-md-4">
+            <input asp-for="DueDate" type="datetime-local" class="form-control form-control-sm" title="Hẹn lúc (bỏ trống nếu đã làm xong)" />
+        </div>
+        <div class="col-12">
+            <textarea asp-for="Description" rows="2" class="form-control form-control-sm" placeholder="Nội dung, kết quả trao đổi..."></textarea>
+        </div>
+        <div class="col-12 d-flex justify-content-between align-items-center">
+            <span class="small text-muted">Có hẹn ngày → thành việc cần làm. Bỏ trống → ghi nhận đã thực hiện.</span>
+            <button class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Ghi nhận</button>
+        </div>
+    </div>
+</form>

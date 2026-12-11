@@ -1,0 +1,55 @@
+@model ConvertLeadViewModel
+@{ ViewData["Title"] = "Chuyển thành khách hàng"; }
+<div class="page-header">
+    <div>
+        <div class="small text-muted"><a asp-action="Details" asp-route-id="@Model.LeadId">@Model.LeadName</a> / Chuyển đổi</div>
+        <h1>Chuyển thành khách hàng</h1>
+    </div>
+</div>
+<form asp-action="Convert" asp-route-id="@Model.LeadId" method="post" class="card card-body form-narrow">
+    <input type="hidden" asp-for="LeadId" />
+    <input type="hidden" asp-for="LeadName" />
+    <input type="hidden" asp-for="CompanyName" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+
+    <div class="alert alert-info">
+        Hệ thống sẽ tạo <strong>khách hàng @(Model.CompanyName ?? Model.LeadName)</strong>
+        (@(Model.CompanyName != null ? "doanh nghiệp" : "cá nhân")), thêm <strong>@Model.LeadName</strong> làm người liên hệ chính
+        và đánh dấu lead là đã chuyển đổi.
+    </div>
+
+    <div class="form-check form-switch mb-3">
+        <input asp-for="CreateDeal" class="form-check-input" id="createDeal" />
+        <label asp-for="CreateDeal" class="form-check-label"></label>
+    </div>
+
+    <div id="dealFields" class="row g-3">
+        <div class="col-12">
+            <label asp-for="DealTitle" class="form-label"></label>
+            <input asp-for="DealTitle" class="form-control" />
+        </div>
+        <div class="col-md-6">
+            <label asp-for="DealValue" class="form-label"></label>
+            <input asp-for="DealValue" type="number" min="0" step="1000" class="form-control" />
+            <span asp-validation-for="DealValue" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="ExpectedCloseDate" class="form-label"></label>
+            <input asp-for="ExpectedCloseDate" class="form-control" />
+        </div>
+    </div>
+
+    <div class="mt-4 d-flex gap-2">
+        <button class="btn btn-success"><i class="bi bi-check2-circle"></i> Xác nhận chuyển đổi</button>
+        <a asp-action="Details" asp-route-id="@Model.LeadId" class="btn btn-outline-secondary">Huỷ</a>
+    </div>
+</form>
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        const toggle = () => document.getElementById('dealFields').style.display =
+            document.getElementById('createDeal').checked ? '' : 'none';
+        document.getElementById('createDeal').addEventListener('change', toggle);
+        toggle();
+    </script>
+}

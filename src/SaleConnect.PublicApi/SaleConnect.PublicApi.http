@@ -1,0 +1,58 @@
+### Thử API ngay trong Visual Studio: bấm "Send request" phía trên mỗi yêu cầu.
+@host = https://localhost:7180
+
+### 1. Đăng nhập lấy token (Trưởng phòng – xem được toàn đội)
+# @name login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "quanly@saleconnect.vn",
+  "password": "Pass@123"
+}
+
+### Lưu token từ kết quả đăng nhập
+@token = {{login.response.body.$.accessToken}}
+
+### 2. Tôi là ai
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### 3. Danh sách lead đang xử lý, lọc theo trạng thái
+GET {{host}}/api/leads?status=Qualified&page=1&pageSize=10
+Authorization: Bearer {{token}}
+
+### 4. Tạo lead mới
+POST {{host}}/api/leads
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "fullName": "Phan Văn Tài",
+  "companyName": "Công ty Tài Lộc",
+  "email": "tai@tailoc.vn",
+  "phone": "0912345679",
+  "source": "Website",
+  "notes": "Tạo từ API"
+}
+
+### 5. Bảng Kanban
+GET {{host}}/api/deals/board
+Authorization: Bearer {{token}}
+
+### 6. Chuyển cơ hội 7 sang Thất bại (thiếu lý do sẽ nhận lỗi 400)
+POST {{host}}/api/deals/7/stage
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "stage": "Lost",
+  "lostReason": "Khách hoãn dự án sang năm sau"
+}
+
+### 7. Danh sách báo giá
+GET {{host}}/api/quotes
+Authorization: Bearer {{token}}
+
+### 8. Gọi không có token → 401
+GET {{host}}/api/leads

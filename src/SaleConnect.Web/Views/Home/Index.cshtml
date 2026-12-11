@@ -1,0 +1,120 @@
+@model DashboardViewModel
+@{ ViewData["Title"] = "Tổng quan"; }
+<div class="page-header">
+    <div>
+        <h1>Tổng quan</h1>
+        <div class="text-muted">@(Model.IsTeamView ? "Số liệu của toàn đội kinh doanh" : "Số liệu của bạn") · tháng @DateTime.Now.ToString("MM/yyyy")</div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg">
+        <div class="stat-card"><div class="label">Lead mới trong tháng</div><div class="value">@Model.NewLeadsThisMonth</div><i class="bi bi-person-plus"></i></div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="stat-card"><div class="label">Khách hàng</div><div class="value">@Model.TotalCustomers</div><i class="bi bi-building"></i></div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="stat-card"><div class="label">Cơ hội đang mở</div><div class="value">@Model.OpenDeals</div>
+            <div class="sub">@Format.VndShort(Model.PipelineValue)</div><i class="bi bi-kanban"></i></div>
+    </div>
+    <div class="col-6 col-lg">
+        <div class="stat-card"><div class="label">Doanh số tháng này</div><div class="value text-success">@Format.VndShort(Model.WonThisMonth)</div><i class="bi bi-cash-coin"></i></div>
+    </div>
+    <div class="col-12 col-lg">
+        <div class="stat-card"><div class="label">Tỉ lệ thắng</div><div class="value">@Model.WinRate.ToString("0")%</div><i class="bi bi-trophy"></i></div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-7">
+        <div class="card h-100"><div class="card-header">Doanh số thành công 6 tháng gần nhất</div>
+            <div class="card-body"><canvas id="wonChart" height="140"></canvas></div></div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card h-100"><div class="card-header">Phễu bán hàng theo giai đoạn</div>
+            <div class="card-body">
+                @{ var maxValue = Math.Max(1, Model.Stages.Where(s => !s.Stage.IsClosed()).Select(s => s.Value).DefaultIfEmpty(0).Max()); }
+                @foreach (var s in Model.Stages.Where(s => !s.Stage.IsClosed()))
+                {
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small">
+                            <span>@s.Stage.GetDisplayName() <span class="text-muted">(@s.Count)</span></span>
+                            <span class="fw-semibold">@Format.VndShort(s.Value)</span>
+                        </div>
+                        <div class="progress" style="height:8px">
+                            <div class="progress-bar" style="width:@((s.Value / maxValue * 100).ToString("0", System.Globalization.CultureInfo.InvariantCulture))%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span>Lịch hẹn &amp; việc sắp tới</span>
+                <a asp-controller="Activities" asp-action="Index" class="small">Xem tất cả</a>
+            </div>
+            <ul class="list-group list-group-flush">
+                @if (!Model.Upcoming.Any()) { <li class="list-group-item text-muted small">Không có việc nào đang chờ.</li> }
+                @foreach (var a in Model.Upcoming)
+                {
+                    <li class="list-group-item d-flex gap-2 align-items-start">
+                        <partial name="_ActivityIcon" model="a.Type" />
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">@a.Subject</div>
+                            <div class="small text-muted">@(a.Customer?.Name ?? a.Lead?.FullName ?? a.Deal?.Title)</div>
+                        </div>
+                        <span class="small @(a.IsOverdue ? "text-danger fw-semibold" : "text-muted")">@Format.DateTime(a.DueDate)</span>
+                    </li>
+                }
+            </ul>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between">
+                <span>Cơ hội sắp đến hạn chốt</span>
+                <a asp-controller="Deals" asp-action="Index" class="small">Mở bảng Kanban</a>
+            </div>
+            <table class="table table-sm mb-0 align-middle">
+                <tbody>
+                @if (!Model.ClosingSoon.Any()) { <tr><td class="text-muted small">Chưa có cơ hội nào.</td></tr> }
+                @foreach (var d in Model.ClosingSoon)
+                {
+                    <tr>
+                        <td><a asp-controller="Deals" asp-action="Details" asp-route-id="@d.Id">@d.Title</a>
+                            <div class="small text-muted">@d.Customer?.Name</div></td>
+                        <td><partial name="_DealStageBadge" model="d.Stage" /></td>
+                        <td class="text-end fw-semibold">@Format.VndShort(d.Value)</td>
+                        <td class="text-end small @(d.ExpectedCloseDate < DateTime.Today ? "text-danger" : "text-muted")">@Format.Date(d.ExpectedCloseDate)</td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+    <script>
+        new Chart(document.getElementById('wonChart'), {
+            type: 'bar',
+            data: {
+                labels: @Json.Serialize(Model.WonByMonth.Select(m => m.Label)),
+                datasets: [{ label: 'Doanh số (VNĐ)', data: @Json.Serialize(Model.WonByMonth.Select(m => m.Value)),
+                             backgroundColor: '#2563eb', borderRadius: 6 }]
+            },
+            options: {
+                plugins: { legend: { display: false },
+                    tooltip: { callbacks: { label: c => c.parsed.y.toLocaleString('vi-VN') + ' ₫' } } },
+                scales: { y: { ticks: { callback: v => (v / 1e6).toLocaleString('vi-VN') + ' tr' } } }
+            }
+        });
+    </script>
+}

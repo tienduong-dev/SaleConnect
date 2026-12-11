@@ -1,0 +1,12 @@
+@model LeadStatus
+@{
+    var css = Model switch
+    {
+        LeadStatus.New => "bg-primary",
+        LeadStatus.Contacted => "bg-info text-dark",
+        LeadStatus.Qualified => "bg-success",
+        LeadStatus.Unqualified => "bg-secondary",
+        _ => "bg-dark"
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>

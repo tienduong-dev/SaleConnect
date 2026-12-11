@@ -1,0 +1,59 @@
+@model CustomerIndexViewModel
+@{ ViewData["Title"] = "Khách hàng"; }
+<div class="page-header">
+    <div>
+        <h1>Khách hàng</h1>
+        <div class="text-muted">Doanh nghiệp và cá nhân đã mua hoặc đang giao dịch</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-all-route-data="@Context.Request.Query.ToDictionary(k => k.Key, v => v.Value.ToString())"
+           class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Thêm khách hàng</a>
+    </div>
+</div>
+
+<form method="get" class="card card-body mb-3">
+    <div class="row g-2">
+        <div class="col-md-6">
+            <input name="search" value="@Model.Search" class="form-control" placeholder="Tìm theo tên, email, SĐT, mã số thuế..." />
+        </div>
+        <div class="col-md-3">
+            <select asp-for="Type" asp-items="Html.GetEnumSelectList<CustomerType>()" class="form-select">
+                <option value="">Tất cả loại</option>
+            </select>
+        </div>
+        <div class="col-md-3 d-flex gap-2">
+            <button class="btn btn-outline-primary flex-grow-1"><i class="bi bi-search"></i> Lọc</button>
+            <a asp-action="Index" class="btn btn-outline-secondary"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
+
+<div class="card">
+    <table class="table table-hover align-middle mb-0">
+        <thead class="table-light">
+            <tr><th>Khách hàng</th><th>Người liên hệ chính</th><th>Liên hệ</th><th>Lĩnh vực</th><th>Phụ trách</th></tr>
+        </thead>
+        <tbody>
+        @if (!Model.Result.Items.Any())
+        {
+            <tr><td colspan="5" class="text-center text-muted py-4">Chưa có khách hàng nào.</td></tr>
+        }
+        @foreach (var c in Model.Result.Items)
+        {
+            var primary = c.Contacts.FirstOrDefault(x => x.IsPrimary);
+            <tr class="clickable" onclick="location.href='@Url.Action("Details", new { id = c.Id })'">
+                <td>
+                    <div class="fw-semibold">@c.Name</div>
+                    <span class="badge bg-light text-dark border">@c.Type.GetDisplayName()</span>
+                </td>
+                <td>@(primary?.FullName ?? "—")<div class="small text-muted">@primary?.Position</div></td>
+                <td class="small">@c.Phone<br /><span class="text-muted">@c.Email</span></td>
+                <td>@(c.Industry ?? "—")</td>
+                <td class="small">@(c.OwnerUserId != null && Model.UserNames.TryGetValue(c.OwnerUserId, out var n) ? n : "Chưa phân công")</td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>
+<partial name="_Pagination" model="(Model.Result.Page, Model.Result.TotalPages, Model.Result.TotalItems)" />

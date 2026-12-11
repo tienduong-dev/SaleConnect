@@ -1,0 +1,41 @@
+@model LoginViewModel
+@{
+    ViewData["Title"] = "Đăng nhập";
+    Layout = "_AuthLayout";
+}
+<div class="auth-card card shadow-sm">
+    <div class="card-body p-4">
+        <div class="text-center mb-4">
+            <div class="auth-logo"><i class="bi bi-diagram-3-fill"></i></div>
+            <h1 class="h4 mb-0">SaleConnect</h1>
+            <div class="text-muted small">Hệ thống quản lý quan hệ khách hàng</div>
+        </div>
+        <form asp-action="Login" method="post">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2 small"></div>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                <input asp-for="Email" class="form-control" autofocus />
+                <span asp-validation-for="Email" class="text-danger small"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label"></label>
+                <input asp-for="Password" class="form-control" />
+                <span asp-validation-for="Password" class="text-danger small"></span>
+            </div>
+            <div class="form-check mb-3">
+                <input asp-for="RememberMe" class="form-check-input" />
+                <label asp-for="RememberMe" class="form-check-label"></label>
+            </div>
+            <button class="btn btn-primary w-100">Đăng nhập</button>
+        </form>
+        <hr />
+        <div class="small text-muted">
+            <div class="fw-semibold mb-1">Tài khoản demo (mật khẩu <code>Pass@123</code>):</div>
+            <div>admin@saleconnect.vn – Quản trị viên</div>
+            <div>quanly@saleconnect.vn – Trưởng phòng</div>
+            <div>an.nguyen@saleconnect.vn – Nhân viên</div>
+        </div>
+    </div>
+</div>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

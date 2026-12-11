@@ -1,0 +1,11 @@
+@model QuoteStatus
+@{
+    var css = Model switch
+    {
+        QuoteStatus.Draft => "bg-secondary",
+        QuoteStatus.Sent => "bg-info text-dark",
+        QuoteStatus.Accepted => "bg-success",
+        _ => "bg-danger"
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>

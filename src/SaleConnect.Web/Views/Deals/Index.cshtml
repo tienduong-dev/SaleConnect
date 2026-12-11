@@ -1,0 +1,84 @@
+@model DealBoardViewModel
+@{ ViewData["Title"] = "Cơ hội bán hàng"; }
+<div class="page-header">
+    <div>
+        <h1>Cơ hội bán hàng</h1>
+        <div class="text-muted">Kéo thả thẻ để chuyển giai đoạn · cột đã đóng chỉ hiện 30 ngày gần nhất</div>
+    </div>
+    <div class="d-flex gap-2">
+        <a asp-action="Export" asp-route-ownerId="@Model.OwnerId" class="btn btn-outline-success"><i class="bi bi-file-earmark-excel"></i> Xuất Excel</a>
+        <a asp-action="Create" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Tạo cơ hội</a>
+    </div>
+</div>
+
+<form method="get" class="d-flex gap-2 mb-3 flex-wrap">
+    <input name="search" value="@Model.Search" class="form-control" style="max-width:320px" placeholder="Tìm theo tên cơ hội, khách hàng..." />
+    @if (Model.CanFilterOwner)
+    {
+        <select name="ownerId" class="form-select" style="max-width:240px">
+            <option value="">Tất cả nhân viên</option>
+            @foreach (var o in Model.Owners.Where(x => !string.IsNullOrEmpty(x.Value)))
+            {
+                <option value="@o.Value" selected="@(o.Value == Model.OwnerId)">@o.Text</option>
+            }
+        </select>
+    }
+    <button class="btn btn-outline-primary"><i class="bi bi-search"></i> Lọc</button>
+</form>
+
+<div class="kanban">
+    @foreach (var col in Model.Columns)
+    {
+        <div class="kanban-col stage-@col.Stage.ToString().ToLower()" data-stage="@col.Stage">
+            <div class="kanban-head">
+                <div class="d-flex justify-content-between">
+                    <span class="fw-semibold">@col.Stage.GetDisplayName()</span>
+                    <span class="badge bg-secondary-subtle text-secondary">@col.Cards.Count</span>
+                </div>
+                <div class="small text-muted col-total">@Format.VndShort(col.TotalValue)</div>
+            </div>
+            <div class="kanban-body">
+                @foreach (var card in col.Cards)
+                {
+                    <div class="deal-card @(card.IsClosed ? "closed" : "")" draggable="@(card.IsClosed ? "false" : "true")"
+                         data-id="@card.Id" data-value="@card.Value.ToString(System.Globalization.CultureInfo.InvariantCulture)">
+                        <a asp-action="Details" asp-route-id="@card.Id" class="deal-title">@card.Title</a>
+                        <div class="small text-muted text-truncate">@card.CustomerName</div>
+                        <div class="d-flex justify-content-between align-items-center mt-2">
+                            <span class="fw-semibold">@Format.VndShort(card.Value)</span>
+                            <span class="small @(card.IsOverdue ? "text-danger fw-semibold" : "text-muted")" title="Ngày dự kiến chốt">
+                                <i class="bi bi-calendar-event"></i> @Format.Date(card.ExpectedCloseDate)
+                            </span>
+                        </div>
+                        <div class="small text-muted mt-1"><i class="bi bi-person"></i> @card.OwnerName</div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@* Hộp thoại nhập lý do khi kéo thẻ vào cột "Thất bại" *@
+<div class="modal fade" id="lostModal" tabindex="-1">
+    <div class="modal-dialog">
+        <form id="lostForm" method="post" class="modal-content">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="returnUrl" value="@(Context.Request.Path + Context.Request.QueryString)" />
+            <div class="modal-header"><h5 class="modal-title">Cơ hội thất bại</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+            <div class="modal-body">
+                <label class="form-label required">Lý do thất bại</label>
+                <textarea name="reason" class="form-control" rows="3" required placeholder="Ví dụ: Khách chọn nhà cung cấp khác"></textarea>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Huỷ</button>
+                <button class="btn btn-danger">Xác nhận</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    @Html.AntiForgeryToken()
+    <script>SaleConnect.initKanban('@Url.Action("Move")', '@Url.Action("MarkLost")');</script>
+}

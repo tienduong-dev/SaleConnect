@@ -1,0 +1,100 @@
+/* ===== SaleConnect – giao diện chung ===== */
+:root {
+    --sc-primary: #2563eb;
+    --sc-sidebar: #0f172a;
+    --sc-bg: #f1f5f9;
+}
+html { font-size: 15px; }
+body { background: var(--sc-bg); }
+
+.app { display: flex; min-height: 100vh; }
+
+/* Thanh menu trái */
+.sidebar { width: 250px; flex-shrink: 0; background: var(--sc-sidebar); color: #fff; padding: 1rem; position: sticky; top: 0; height: 100vh; }
+.sidebar .brand { color: #fff; font-size: 1.3rem; font-weight: 700; text-decoration: none; display: block; padding: .25rem .5rem 1rem; }
+.sidebar .brand i { color: #60a5fa; }
+.sidebar .nav-link { color: #cbd5e1; border-radius: .5rem; padding: .55rem .75rem; margin-bottom: 2px; }
+.sidebar .nav-link i { width: 1.4rem; display: inline-block; }
+.sidebar .nav-link:hover { background: rgba(255,255,255,.08); color: #fff; }
+.sidebar .nav-link.active { background: var(--sc-primary); color: #fff; }
+.sidebar .nav-section { color: #64748b; font-size: .75rem; text-transform: uppercase; margin: 1rem .75rem .25rem; }
+.sidebar .user-box { border-top: 1px solid rgba(255,255,255,.1); padding-top: 1rem; }
+
+.content { flex-grow: 1; padding: 1.5rem 2rem; min-width: 0; }
+
+.page-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+.page-header h1 { font-size: 1.5rem; font-weight: 700; margin-bottom: .15rem; }
+
+.card { border: 0; box-shadow: 0 1px 3px rgba(15,23,42,.08); border-radius: .75rem; }
+.card-header { background: #fff; font-weight: 600; border-bottom: 1px solid #e2e8f0; }
+.form-narrow { max-width: 900px; }
+.form-label.required::after { content: " *"; color: #dc2626; }
+
+/* Thẻ số liệu */
+.stat-card { background: #fff; border-radius: .75rem; padding: 1rem 1.25rem; position: relative; box-shadow: 0 1px 3px rgba(15,23,42,.08); height: 100%; overflow: hidden; }
+.stat-card .label { color: #64748b; font-size: .85rem; }
+.stat-card .value { font-size: 1.6rem; font-weight: 700; }
+.stat-card .sub { color: #64748b; font-size: .85rem; }
+.stat-card > i { position: absolute; right: 1rem; top: 1rem; font-size: 1.8rem; color: #cbd5e1; }
+
+.info-list dt { font-weight: 500; color: #64748b; font-size: .8rem; }
+.info-list dd { margin-bottom: .6rem; }
+
+tr.clickable { cursor: pointer; }
+
+/* Dòng thời gian hoạt động */
+.timeline-item { display: flex; gap: .75rem; padding: .6rem 0; border-bottom: 1px dashed #e2e8f0; }
+.timeline-item:last-child { border-bottom: 0; }
+.timeline-item.overdue { background: #fef2f2; }
+.activity-icon { width: 32px; height: 32px; border-radius: 50%; background: #e0e7ff; color: var(--sc-primary); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+
+/* Thanh giai đoạn cơ hội */
+.stage-bar { display: flex; gap: .5rem; flex-wrap: wrap; }
+.stage-step { width: 100%; border: 0; padding: .6rem; background: #e2e8f0; color: #475569; border-radius: .5rem; font-weight: 500; }
+.stage-step.done { background: #bfdbfe; color: #1e3a8a; }
+.stage-step.current { background: var(--sc-primary); color: #fff; }
+.stage-step:disabled { opacity: .7; }
+
+/* Bảng Kanban */
+.kanban { display: flex; gap: 1rem; overflow-x: auto; padding-bottom: 1rem; align-items: flex-start; }
+.kanban-col { flex: 0 0 260px; background: #e2e8f0; border-radius: .75rem; border-top: 4px solid #94a3b8; }
+.kanban-col.stage-prospecting { border-top-color: #64748b; }
+.kanban-col.stage-qualification { border-top-color: #3b82f6; }
+.kanban-col.stage-proposal { border-top-color: #06b6d4; }
+.kanban-col.stage-negotiation { border-top-color: #f59e0b; }
+.kanban-col.stage-won { border-top-color: #16a34a; }
+.kanban-col.stage-lost { border-top-color: #dc2626; }
+.kanban-head { padding: .75rem; }
+.kanban-body { padding: 0 .6rem .6rem; min-height: 120px; }
+.kanban-col.drag-over { background: #cbd5e1; }
+.deal-card { background: #fff; border-radius: .6rem; padding: .7rem; margin-bottom: .6rem; box-shadow: 0 1px 2px rgba(15,23,42,.1); cursor: grab; }
+.deal-card.closed { cursor: default; opacity: .85; }
+.deal-card.dragging { opacity: .5; }
+.deal-card .deal-title { font-weight: 600; color: #0f172a; text-decoration: none; display: block; }
+.deal-card .deal-title:hover { color: var(--sc-primary); }
+
+/* Trang đăng nhập */
+.auth-bg { background: linear-gradient(135deg, #1e3a8a, #0f172a); min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+.auth-card { width: 100%; max-width: 420px; }
+.auth-logo { font-size: 2.5rem; color: var(--sc-primary); }
+
+@media (max-width: 992px) {
+    .app { flex-direction: column; }
+    .sidebar { width: 100%; height: auto; position: static; }
+    .content { padding: 1rem; }
+}
+
+/* ===== Báo giá ===== */
+.quote-doc { max-width: 900px; margin: 0 auto; color: #000; }
+.quote-doc h2 { font-size: 1.6rem; letter-spacing: .05em; }
+.quote-doc .quote-info th { font-weight: 500; color: #475569; }
+.quote-doc .quote-items thead th { background: #f1f5f9; }
+
+.print-page { background: #fff; padding: 2rem; }
+.print-toolbar { max-width: 900px; margin: 0 auto 1.5rem; }
+
+@media print {
+    .no-print { display: none !important; }
+    .print-page { padding: 0; }
+    @page { size: A4; margin: 15mm; }
+}

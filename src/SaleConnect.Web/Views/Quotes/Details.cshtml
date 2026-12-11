@@ -1,0 +1,40 @@
+@model QuoteDetailsViewModel
+@{
+    var q = Model.Quote;
+    ViewData["Title"] = "Báo giá " + q.QuoteNumber;
+}
+<div class="page-header">
+    <div>
+        <div class="small text-muted">
+            <a asp-action="Index">Báo giá</a> /
+            <a asp-controller="Deals" asp-action="Details" asp-route-id="@q.DealId">@q.Deal?.Title</a>
+        </div>
+        <h1>Báo giá @q.QuoteNumber <partial name="_QuoteStatusBadge" model="q.Status" /></h1>
+        <div class="text-muted small">
+            @if (q.SentAt.HasValue) { <span>Gửi khách: @Format.DateTime(q.SentAt)</span> }
+            @if (q.RespondedAt.HasValue) { <span> · Phản hồi: @Format.DateTime(q.RespondedAt)</span> }
+            @if (q.IsExpired) { <span class="text-danger fw-semibold"> · Đã quá hạn hiệu lực</span> }
+        </div>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <a asp-action="Print" asp-route-id="@q.Id" target="_blank" class="btn btn-outline-primary"><i class="bi bi-printer"></i> In / Lưu PDF</a>
+        @if (q.Status == QuoteStatus.Draft)
+        {
+            <a asp-action="Edit" asp-route-id="@q.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Sửa</a>
+        }
+        @if (q.Status == QuoteStatus.Sent)
+        {
+            <form asp-action="Accept" asp-route-id="@q.Id" method="post"
+                  onsubmit="return confirm('Ghi nhận khách đồng ý? Cơ hội sẽ chuyển sang Thành công với giá trị bằng tổng báo giá.')">
+                <button class="btn btn-success"><i class="bi bi-check2-circle"></i> Khách đồng ý</button>
+            </form>
+            <form asp-action="Reject" asp-route-id="@q.Id" method="post" onsubmit="return confirm('Ghi nhận khách từ chối báo giá này?')">
+                <button class="btn btn-outline-danger"><i class="bi bi-x-circle"></i> Khách từ chối</button>
+            </form>
+        }
+    </div>
+</div>
+
+<div class="card card-body">
+    <partial name="_QuoteDocument" model="Model" />
+</div>

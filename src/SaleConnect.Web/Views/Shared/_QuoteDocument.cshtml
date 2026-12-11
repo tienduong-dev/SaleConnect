@@ -1,0 +1,82 @@
+@model QuoteDetailsViewModel
+@using SaleConnect.Core.Utilities
+@{
+    var q = Model.Quote;
+    var c = q.Customer;
+    var stt = 0;
+}
+@* Nội dung báo giá dùng chung cho trang chi tiết và trang in *@
+<div class="quote-doc">
+    <div class="d-flex justify-content-between align-items-start mb-4">
+        <div>
+            <div class="fw-bold fs-5 text-uppercase">@Model.Company.Name</div>
+            <div class="small">@Model.Company.Address</div>
+            <div class="small">ĐT: @Model.Company.Phone · Email: @Model.Company.Email</div>
+            <div class="small">MST: @Model.Company.TaxCode</div>
+        </div>
+        <div class="text-end">
+            <div class="small text-muted">Số</div>
+            <div class="fw-bold fs-5">@q.QuoteNumber</div>
+        </div>
+    </div>
+
+    <h2 class="text-center fw-bold mb-1">BẢNG BÁO GIÁ</h2>
+    <div class="text-center small mb-4">
+        Ngày lập: @Format.Date(q.IssueDate) · Có hiệu lực đến: @Format.Date(q.ValidUntil)
+    </div>
+
+    <table class="table table-borderless table-sm quote-info mb-3">
+        <tr><th style="width:150px">Kính gửi</th><td class="fw-semibold">@c?.Name</td></tr>
+        @if (Model.PrimaryContact != null)
+        {
+            <tr><th>Người nhận</th><td>@Model.PrimaryContact.FullName @(Model.PrimaryContact.Position != null ? "– " + Model.PrimaryContact.Position : "")</td></tr>
+        }
+        @if (!string.IsNullOrEmpty(c?.Address)) { <tr><th>Địa chỉ</th><td>@c.Address</td></tr> }
+        @if (!string.IsNullOrEmpty(c?.TaxCode)) { <tr><th>Mã số thuế</th><td>@c.TaxCode</td></tr> }
+        <tr><th>Nội dung</th><td>@q.Deal?.Title</td></tr>
+    </table>
+
+    <p>Chúng tôi trân trọng gửi Quý khách bảng báo giá như sau:</p>
+
+    <table class="table table-bordered align-middle quote-items">
+        <thead>
+            <tr><th class="text-center" style="width:48px">STT</th><th>Hàng hoá / dịch vụ</th><th class="text-center">ĐVT</th>
+                <th class="text-end">Số lượng</th><th class="text-end">Đơn giá</th><th class="text-end">Thành tiền</th></tr>
+        </thead>
+        <tbody>
+        @foreach (var i in q.Items.OrderBy(x => x.Id))
+        {
+            stt++;
+            <tr>
+                <td class="text-center">@stt</td>
+                <td>@i.ProductName</td>
+                <td class="text-center">@i.Unit</td>
+                <td class="text-end">@i.Quantity.ToString("#,##0.##", System.Globalization.CultureInfo.GetCultureInfo("vi-VN"))</td>
+                <td class="text-end">@Format.Vnd(i.UnitPrice)</td>
+                <td class="text-end">@Format.Vnd(i.LineTotal)</td>
+            </tr>
+        }
+        </tbody>
+        <tfoot>
+            <tr><td colspan="5" class="text-end">Cộng tiền hàng</td><td class="text-end">@Format.Vnd(q.SubTotal)</td></tr>
+            @if (q.DiscountPercent > 0)
+            {
+                <tr><td colspan="5" class="text-end">Chiết khấu @q.DiscountPercent.ToString("0.##")%</td><td class="text-end">− @Format.Vnd(q.DiscountAmount)</td></tr>
+            }
+            <tr><td colspan="5" class="text-end">Thuế GTGT @q.VatPercent.ToString("0.##")%</td><td class="text-end">@Format.Vnd(q.VatAmount)</td></tr>
+            <tr class="fw-bold"><td colspan="5" class="text-end">TỔNG CỘNG</td><td class="text-end">@Format.Vnd(q.Total)</td></tr>
+        </tfoot>
+    </table>
+    <p><em>Bằng chữ: @MoneyToWords.ToVietnamese(q.Total).</em></p>
+
+    @if (!string.IsNullOrWhiteSpace(q.Notes))
+    {
+        <div class="mb-3"><strong>Ghi chú:</strong> <span style="white-space:pre-line">@q.Notes</span></div>
+    }
+
+    <div class="row mt-5 text-center">
+        <div class="col-6"><strong>Đại diện khách hàng</strong><div class="small text-muted">(Ký, ghi rõ họ tên)</div></div>
+        <div class="col-6"><strong>Người lập báo giá</strong><div class="small text-muted">(Ký, ghi rõ họ tên)</div>
+            <div class="mt-5 fw-semibold">@Model.OwnerName</div></div>
+    </div>
+</div>

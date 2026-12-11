@@ -1,0 +1,49 @@
+@model ActivityListViewModel
+@{
+    ViewData["Title"] = "Công việc của tôi";
+    var returnUrl = Context.Request.Path + Context.Request.QueryString;
+}
+<div class="page-header">
+    <div>
+        <h1>Công việc của tôi</h1>
+        <div class="text-muted">Lịch hẹn, cuộc gọi và việc cần làm do bạn tạo</div>
+    </div>
+</div>
+<ul class="nav nav-pills mb-3">
+    <li class="nav-item"><a class="nav-link @(Model.Filter == "pending" ? "active" : "")" asp-route-filter="pending">Chưa xong <span class="badge bg-light text-dark">@Model.PendingCount</span></a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Filter == "overdue" ? "active" : "")" asp-route-filter="overdue">Quá hạn <span class="badge bg-danger">@Model.OverdueCount</span></a></li>
+    <li class="nav-item"><a class="nav-link @(Model.Filter == "done" ? "active" : "")" asp-route-filter="done">Đã hoàn thành</a></li>
+</ul>
+<div class="card">
+    <table class="table align-middle mb-0">
+        <thead class="table-light"><tr><th></th><th>Công việc</th><th>Liên quan</th><th>Thời hạn</th><th></th></tr></thead>
+        <tbody>
+        @if (!Model.Items.Any()) { <tr><td colspan="5" class="text-center text-muted py-4">Không có công việc nào.</td></tr> }
+        @foreach (var a in Model.Items)
+        {
+            <tr>
+                <td style="width:48px"><partial name="_ActivityIcon" model="a.Type" /></td>
+                <td><div class="fw-semibold">@a.Subject</div><div class="small text-muted">@a.Description</div></td>
+                <td class="small">
+                    @if (a.Deal != null) { <a asp-controller="Deals" asp-action="Details" asp-route-id="@a.DealId">@a.Deal.Title</a> }
+                    else if (a.Customer != null) { <a asp-controller="Customers" asp-action="Details" asp-route-id="@a.CustomerId">@a.Customer.Name</a> }
+                    else if (a.Lead != null) { <a asp-controller="Leads" asp-action="Details" asp-route-id="@a.LeadId">@a.Lead.FullName</a> }
+                </td>
+                <td class="small @(a.IsOverdue ? "text-danger fw-semibold" : "")">
+                    @(a.DueDate.HasValue ? Format.DateTime(a.DueDate) : "—")
+                    @if (a.IsCompleted) { <div class="text-success">Xong @Format.DateTime(a.CompletedAt)</div> }
+                </td>
+                <td class="text-end">
+                    @if (!a.IsCompleted)
+                    {
+                        <form asp-action="Complete" asp-route-id="@a.Id" method="post">
+                            <input type="hidden" name="returnUrl" value="@returnUrl" />
+                            <button class="btn btn-sm btn-outline-success"><i class="bi bi-check-lg"></i> Xong</button>
+                        </form>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+</div>

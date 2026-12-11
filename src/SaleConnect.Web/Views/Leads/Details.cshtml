@@ -1,0 +1,88 @@
+@model LeadDetailsViewModel
+@{
+    var l = Model.Lead;
+    ViewData["Title"] = l.FullName;
+}
+<div class="page-header">
+    <div>
+        <div class="small text-muted"><a asp-action="Index">Khách hàng tiềm năng</a> / Chi tiết</div>
+        <h1>@l.FullName <partial name="_LeadStatusBadge" model="l.Status" /></h1>
+        <div class="text-muted">@(l.CompanyName ?? "Khách cá nhân")</div>
+    </div>
+    <div class="d-flex gap-2">
+        @if (l.IsConverted)
+        {
+            <a asp-controller="Customers" asp-action="Details" asp-route-id="@l.ConvertedCustomerId" class="btn btn-success">
+                <i class="bi bi-building"></i> Xem khách hàng</a>
+        }
+        else
+        {
+            if (l.Status != LeadStatus.Unqualified)
+            {
+                <a asp-action="Convert" asp-route-id="@l.Id" class="btn btn-success"><i class="bi bi-arrow-right-circle"></i> Chuyển thành khách hàng</a>
+            }
+            <a asp-action="Edit" asp-route-id="@l.Id" class="btn btn-outline-primary"><i class="bi bi-pencil"></i> Sửa</a>
+            if (CurrentUser.CanViewAll)
+            {
+                <form asp-action="Delete" asp-route-id="@l.Id" method="post" onsubmit="return confirm('Xoá lead này?')">
+                    <button class="btn btn-outline-danger"><i class="bi bi-trash"></i></button>
+                </form>
+            }
+        }
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-4">
+        <div class="card mb-3">
+            <div class="card-header">Thông tin</div>
+            <dl class="card-body info-list mb-0">
+                <dt>Email</dt><dd>@(l.Email ?? "—")</dd>
+                <dt>Điện thoại</dt><dd>@(l.Phone ?? "—")</dd>
+                <dt>Nguồn</dt><dd>@l.Source.GetDisplayName()</dd>
+                <dt>Phụ trách</dt><dd>@Model.AssignedToName</dd>
+                <dt>Ngày tạo</dt><dd>@Format.DateTime(l.CreatedAt)</dd>
+                @if (l.ConvertedAt.HasValue) { <dt>Ngày chuyển đổi</dt><dd>@Format.DateTime(l.ConvertedAt)</dd> }
+                <dt>Ghi chú</dt><dd>@(l.Notes ?? "—")</dd>
+            </dl>
+        </div>
+
+        @if (!l.IsConverted)
+        {
+            <div class="card mb-3">
+                <div class="card-header">Cập nhật trạng thái</div>
+                <div class="card-body d-flex flex-wrap gap-2">
+                    @foreach (var s in new[] { LeadStatus.New, LeadStatus.Contacted, LeadStatus.Qualified, LeadStatus.Unqualified })
+                    {
+                        <form asp-action="ChangeStatus" asp-route-id="@l.Id" method="post">
+                            <input type="hidden" name="status" value="@s" />
+                            <button class="btn btn-sm @(l.Status == s ? "btn-dark" : "btn-outline-secondary")" @(l.Status == s ? "disabled" : "")>@s.GetDisplayName()</button>
+                        </form>
+                    }
+                </div>
+            </div>
+
+            if (CurrentUser.CanViewAll)
+            {
+                <form asp-action="Assign" asp-route-id="@l.Id" method="post" class="card">
+                    <div class="card-header">Phân công</div>
+                    <div class="card-body d-flex gap-2">
+                        <select name="userId" asp-items="Model.Assignees" class="form-select form-select-sm"></select>
+                        <button class="btn btn-sm btn-primary">Lưu</button>
+                    </div>
+                </form>
+            }
+        }
+    </div>
+
+    <div class="col-lg-8">
+        <h2 class="h5">Lịch sử chăm sóc</h2>
+        @if (!l.IsConverted)
+        {
+            <partial name="_ActivityForm" model="new ActivityFormViewModel { LeadId = l.Id, ReturnUrl = Context.Request.Path }" />
+        }
+        <div class="card card-body">
+            <partial name="_ActivityTimeline" model="(Model.Activities.AsEnumerable(), Model.UserNames)" />
+        </div>
+    </div>
+</div>

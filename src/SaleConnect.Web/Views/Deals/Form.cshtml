@@ -1,0 +1,51 @@
+@model DealFormViewModel
+@{
+    var isEdit = Model.Id > 0;
+    ViewData["Title"] = isEdit ? "Sửa cơ hội" : "Tạo cơ hội bán hàng";
+}
+<div class="page-header">
+    <h1>@ViewData["Title"]</h1>
+    <a asp-action="@(isEdit ? "Details" : "Index")" asp-route-id="@(isEdit ? Model.Id : null)" class="btn btn-outline-secondary">Quay lại</a>
+</div>
+<form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.Id : null)" method="post" class="card card-body form-narrow">
+    <input type="hidden" asp-for="Id" />
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger py-2"></div>
+    <div class="row g-3">
+        <div class="col-12">
+            <label asp-for="Title" class="form-label required"></label>
+            <input asp-for="Title" class="form-control" placeholder="Ví dụ: Triển khai CRM cho phòng kinh doanh" />
+            <span asp-validation-for="Title" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="CustomerId" class="form-label required"></label>
+            @if (isEdit)
+            {
+                <input type="hidden" asp-for="CustomerId" />
+                <input class="form-control" value="@Model.Customers.FirstOrDefault(c => c.Value == Model.CustomerId.ToString())?.Text" disabled />
+            }
+            else
+            {
+                <select asp-for="CustomerId" asp-items="Model.Customers" class="form-select"></select>
+                <span asp-validation-for="CustomerId" class="text-danger small"></span>
+            }
+        </div>
+        <div class="col-md-6">
+            <label asp-for="Value" class="form-label"></label>
+            <input asp-for="Value" type="number" min="0" step="1000" class="form-control" />
+            <span asp-validation-for="Value" class="text-danger small"></span>
+        </div>
+        <div class="col-md-6">
+            <label asp-for="ExpectedCloseDate" class="form-label"></label>
+            <input asp-for="ExpectedCloseDate" class="form-control" />
+        </div>
+        @if (CurrentUser.CanViewAll)
+        {
+            <div class="col-md-6">
+                <label asp-for="OwnerUserId" class="form-label"></label>
+                <select asp-for="OwnerUserId" asp-items="Model.Owners" class="form-select"></select>
+            </div>
+        }
+    </div>
+    <div class="mt-4"><button class="btn btn-primary"><i class="bi bi-save"></i> Lưu</button></div>
+</form>
+@section Scripts { <partial name="_ValidationScriptsPartial" /> }

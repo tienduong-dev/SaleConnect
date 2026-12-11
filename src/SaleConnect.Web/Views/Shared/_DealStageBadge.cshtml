@@ -1,0 +1,12 @@
+@model DealStage
+@{
+    var css = Model switch
+    {
+        DealStage.Won => "bg-success",
+        DealStage.Lost => "bg-danger",
+        DealStage.Negotiation => "bg-warning text-dark",
+        DealStage.Proposal => "bg-info text-dark",
+        _ => "bg-primary"
+    };
+}
+<span class="badge @css">@Model.GetDisplayName()</span>

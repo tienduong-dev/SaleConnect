@@ -1,0 +1,68 @@
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    string Active(string c) => controller == c ? "active" : "";
+}
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – SaleConnect</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+<div class="app">
+    <aside class="sidebar d-flex flex-column">
+        <a class="brand" asp-controller="Home" asp-action="Index">
+            <i class="bi bi-diagram-3-fill"></i> SaleConnect
+        </a>
+        <nav class="nav flex-column mt-2">
+            <a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index"><i class="bi bi-speedometer2"></i> Tổng quan</a>
+            <a class="nav-link @Active("Leads")" asp-controller="Leads" asp-action="Index"><i class="bi bi-person-plus"></i> Khách hàng tiềm năng</a>
+            <a class="nav-link @Active("Customers")" asp-controller="Customers" asp-action="Index"><i class="bi bi-building"></i> Khách hàng</a>
+            <a class="nav-link @Active("Deals")" asp-controller="Deals" asp-action="Index"><i class="bi bi-kanban"></i> Cơ hội bán hàng</a>
+            <a class="nav-link @Active("Quotes")" asp-controller="Quotes" asp-action="Index"><i class="bi bi-file-earmark-text"></i> Báo giá</a>
+            <a class="nav-link @Active("Products")" asp-controller="Products" asp-action="Index"><i class="bi bi-box-seam"></i> Sản phẩm &amp; dịch vụ</a>
+            <a class="nav-link @Active("Activities")" asp-controller="Activities" asp-action="Index"><i class="bi bi-calendar-check"></i> Công việc của tôi</a>
+            @if (CurrentUser.IsAdmin)
+            {
+                <div class="nav-section">Quản trị</div>
+                <a class="nav-link @Active("Users")" asp-controller="Users" asp-action="Index"><i class="bi bi-people"></i> Tài khoản nhân viên</a>
+            }
+        </nav>
+        <div class="mt-auto user-box">
+            <div class="fw-semibold text-truncate">@CurrentUser.FullName</div>
+            <div class="small text-white-50 mb-2">
+                @(User.IsInRole(Roles.Admin) ? Roles.GetDisplayName(Roles.Admin)
+                  : User.IsInRole(Roles.Manager) ? Roles.GetDisplayName(Roles.Manager)
+                  : Roles.GetDisplayName(Roles.Sales))
+            </div>
+            <form asp-controller="Account" asp-action="Logout" method="post">
+                <button class="btn btn-sm btn-outline-light w-100"><i class="bi bi-box-arrow-right"></i> Đăng xuất</button>
+            </form>
+        </div>
+    </aside>
+
+    <main class="content">
+        @if (TempData[Notify.SuccessKey] is string ok)
+        {
+            <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle"></i> @ok
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+        @if (TempData[Notify.ErrorKey] is string err)
+        {
+            <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-triangle"></i> @err
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+        }
+        @RenderBody()
+    </main>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/jquery@3.7.1/dist/jquery.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="~/js/site.js" asp-append-version="true"></script>
+@await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

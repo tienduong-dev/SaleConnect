@@ -1,0 +1,12 @@
+@model ActivityType
+@{
+    var icon = Model switch
+    {
+        ActivityType.Call => "bi-telephone",
+        ActivityType.Email => "bi-envelope",
+        ActivityType.Meeting => "bi-people",
+        ActivityType.Note => "bi-journal-text",
+        _ => "bi-check2-square"
+    };
+}
+<span class="activity-icon" title="@Model.GetDisplayName()"><i class="bi @icon"></i></span>
